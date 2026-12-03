@@ -1,0 +1,79 @@
+CUSTOMER & SALES MANAGEMENT AUTOMATION — MASTER SETUP GUIDE
+
+DELIVERABLE STRUCTURE
+Customer_Automation/
+  Version_1_Without_AI/ (Code.gs, Index.html, README_SETUP.txt)
+  Version_2_With_Gemini_Agent/ (Code.gs, Index.html, README_SETUP.txt)
+  Excel_Starter_Dataset.xlsx
+  MASTER_SETUP_GUIDE.txt
+
+RECOMMENDED BUILD ORDER
+1. Start with Version 1 and the Excel workbook.
+2. Upload the workbook to Google Drive, open with Google Sheets, and convert/save as Google Sheets.
+3. Open the converted spreadsheet > Extensions > Apps Script. Replace the default Code.gs and add an HTML file named Index. Paste the Version 1 files.
+4. Set Script Properties (Apps Script > Project Settings > Script properties):
+   SPREADSHEET_ID, AUTHORIZED_EMAILS, ADMIN_EMAILS, REPORT_EMAIL.
+5. Run setupProject() once and approve permissions. It creates/verifies the four tabs and seeds data only into empty Customers/Sales tabs.
+6. Deploy as a web app executing as the user accessing it, with access limited to named users or your Workspace. Each user needs the appropriate spreadsheet permissions. Do not make a customer-data app public.
+7. Test customer/sales CRUD (create/read/update), dashboard, and authorization.
+8. Configure Gmail report and daily trigger.
+9. Configure Meta WhatsApp Cloud API only after template approval and opt-in consent.
+10. When Version 1 works, create a separate Apps Script project for Version 2 and paste its two files. Add GEMINI_API_KEY and optionally GEMINI_MODEL=gemini-3.5-flash-lite.
+
+SPREADSHEET SCHEMA
+Customers: Customer_ID, Customer_Name, Email, Phone, City, Status, Created_Date, Updated_Date
+Sales: Sale_ID, Transaction_Date, Customer_ID, Product, Amount, Created_Date
+Daily_Insights: Report_Date, Total_Customers, Active_Customers, Total_Transactions, Total_Revenue, Top_Product
+Logs: Timestamp, Action, Status, Details
+
+SCRIPT PROPERTIES
+Common:
+- SPREADSHEET_ID: converted Google Sheets ID
+- AUTHORIZED_EMAILS: comma-separated allowed Google account emails
+- ADMIN_EMAILS: comma-separated admin emails, also included in AUTHORIZED_EMAILS
+- REPORT_EMAIL: daily report recipient
+WhatsApp:
+- WA_ACCESS_TOKEN
+- WA_PHONE_NUMBER_ID
+- WA_API_VERSION
+- WA_TEMPLATE_NAME
+- WA_TEMPLATE_LANGUAGE (optional; default en_US)
+- WA_RECIPIENTS (comma-separated opted-in E.164 numbers)
+Gemini (Version 2 only):
+- GEMINI_API_KEY
+- GEMINI_MODEL (optional; default gemini-3.5-flash-lite)
+
+GEMINI AGENT DESIGN
+The agent is a single-turn read-only assistant. The backend calculates aggregate KPIs, product revenue totals, and recent daily snapshots, then passes only those aggregates to Gemini. Customer names, emails, phone numbers, IDs and row-level records are not included in the prompt. The model cannot call tools or mutate the spreadsheet. Sending messages and deletion are separate admin-only functions and never exposed as AI tools.
+Gemini uses the Gemini Developer API REST generateContent endpoint with x-goog-api-key. The default model is gemini-3.5-flash-lite (model access and quotas depend on your Google AI Studio project). Model availability changes; check Google's model documentation before deployment. The API key stays in Script Properties and is never sent to the browser.
+
+WHATSAPP TEMPLATE BODY
+Create/approve a template with five body placeholders, in order:
+Customers {{1}} | Active {{2}} | Transactions {{3}} | Revenue {{4}} | Top product {{5}}
+The API version must be a currently supported Meta Graph API version; update WA_API_VERSION when Meta retires a version.
+
+SECURITY / REAL-WORLD READINESS
+- Use private/Workspace-limited deployment. Verify Session.getActiveUser().getEmail() returns the signed-in email for your deployment; otherwise this sample fails closed and needs an organization-approved identity design.
+- Limit spreadsheet editors and Apps Script editors. Script Properties protect secrets from browser users, but project editors can access them.
+- The sample includes no UI delete controls. adminDeleteRecord(type,id) requires ADMIN_EMAILS.
+- Customer data is personal information. Use consent, least privilege, retention controls, backups and applicable privacy/legal review.
+- Apps Script quotas, concurrent execution, spreadsheet scale, OAuth consent, Gmail sending limits and Meta policy can affect operation.
+- Do not treat successful HTTP acceptance as confirmed WhatsApp delivery.
+- No external API call is pre-tested in this generated package. Credentials, approvals and live testing remain your responsibility.
+
+FINAL TEST PLAN
+[ ] Spreadsheet conversion and schema
+[ ] setupProject() / sample seed
+[ ] Authorized vs unauthorized access
+[ ] Add, search, edit customer; duplicate prevention
+[ ] Add, search, edit sale; customer existence and positive amount checks
+[ ] Dashboard KPIs/product totals/recent sales refresh
+[ ] Daily insight upsert by date
+[ ] Gmail test + trigger + Apps Script Executions review
+[ ] WhatsApp template approval + opt-in + test send + response log
+[ ] Version 2 Gemini key + model access + aggregate-only prompts
+[ ] Admin-only trigger/outbound/delete permission checks
+[ ] Backup, privacy notice, retention, quota and operational review
+
+NOTES ON THE INCLUDED UPLOADED STARTER FILES
+The supplied starter Code.gs and Index.html were inspected. They had a minimal dashboard/search/test interface and an earlier sheet schema that did not match the requested final columns. This package replaces that schema with the exact four-tab structure and provides complete paired frontends/backends for both versions.
